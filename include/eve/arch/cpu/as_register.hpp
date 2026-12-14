@@ -16,6 +16,7 @@
 #include <eve/traits/as_wide.hpp>
 #include <cstring>
 #include <array>
+#include <type_traits>
 
 EVE_NAMESPACE::_
 {
@@ -44,11 +45,13 @@ EVE_NAMESPACE::_
   //================================================================================================
   // Special case : product_type
   //================================================================================================
+  // One type per width. kumi::as_tuple_t reads `Meta<T>::type`, hence the std::type_identity.
+  // as_wide_t also widens logical and product components, which `wide<T, N>` cannot hold.
   template<width_type N>
   struct apply_as_wide
   {
     template<typename T>
-    using type = as_wide<T, N>;
+    using type = std::type_identity<as_wide_t<T, N>>;
   };
 
   template<eve::product_type T, width_type N>
