@@ -66,10 +66,11 @@ EVE_NAMESPACE
         // Compute the raw constant
         auto constant_value = Func<OptionsValues>::value(as<tgt_type>{},opts);
         using type          = decltype(constant_value);
-        using out_t         = typename _::conditional_t< std::same_as<type,tgt_type>
-                                                         , _::always<T>
-                                                         , as_wide_as<type, T>
-                                                         >::type;
+        using out_t         = typename decltype([]()
+                              {
+                                if constexpr( std::same_as<type,tgt_type> ) return as<T>{};
+                                else                                        return as<as_wide_as_t<type, T>>{};
+                              }())::type;
 
         using e_t = eve::element_type_t<out_t>;
         out_t that(static_cast<e_t>(constant_value));
