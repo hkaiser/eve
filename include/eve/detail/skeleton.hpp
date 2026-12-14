@@ -132,36 +132,13 @@ EVE_NAMESPACE::_
     return kumi::apply([&f](auto... m) { return wide_t { f(get<0>(m)...), f(get<1>(m)...)}; }, parts);
   }
 
-  // Aggregate replication count for a given type
-  template<typename T>
-  constexpr std::ptrdiff_t replication()
-  {
-    if constexpr (requires { T::storage_type::replication; }) return T::storage_type::replication;
-    else if constexpr (scalar_value<T>)                       return 0;
-    else                                                      return 1;
-  }
-
-  template<typename... Ts>
-  constexpr std::ptrdiff_t max_replication()
-  {
-    return std::max({ replication<Ts>()... });
-  }
-
-  // Returns true if all Ts have the same replication count or 0.
-  // That is, if all Ts are either scalars or aggregates with the same internal replication count.
-  template<typename... Ts>
-  constexpr bool has_same_replication()
-  {
-    constexpr auto max_repl = max_replication<Ts...>();
-    return ((( replication<Ts>() == max_repl) || (replication<Ts>() == 0) ) && ...);
-  }
 
   template<typename Func, typename... Ts>
   auto aggregate(Func f, Ts... ts)
   {
-    if constexpr (has_same_replication<Ts...>())
+    if constexpr (has_same_replication<Ts...>)
     {
-      constexpr auto max_repl = max_replication<Ts...>();
+      constexpr auto max_repl = max_replication_v<Ts...>;
 
       // Convert all values to tuples of wides of the expected width
       auto slicer = []<typename T>(T t)
