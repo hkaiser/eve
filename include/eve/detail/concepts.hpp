@@ -24,6 +24,11 @@ EVE_NAMESPACE::_
   template <typename T, template <typename ...> class Templ>
   concept instance_of = instance_of_v<std::remove_cvref_t<T>, Templ>;
 
+  // A type whose size is known: excludes void, function, incomplete and sizeless (e.g. SVE
+  // register) types.
+  template<typename T>
+  concept sized_type = requires { sizeof(T); };
+
   template<typename T, typename... Ts>
   concept one_of = (std::same_as<T,Ts> || ... || false);
 
