@@ -9,39 +9,41 @@
 
 #include <eve/detail/meta.hpp>
 #include <eve/detail/wide_forward.hpp>
+#include <eve/detail/traits.hpp>
+#include <eve/traits/as_integer.hpp>
 #include <eve/traits/translation.hpp>
 
 EVE_NAMESPACE
 {
-  template<typename T>
-  struct  as_floating_point
-        : _::make_floating_point<(sizeof(T) <= 2) ? 2: sizeof(T)>
-  {};
-
-  template<>
-  struct as_floating_point<short>
+  namespace _
   {
-    using type =  eve::float16_t;
-  };
+    // Selection of a floating point type, exposed as extern variable traits (read them through
+    // `decltype`). The variables are not usable as values.
+    template<std::size_t, typename...> extern undefined sized_floating_point;
 
-  template<>
-  struct as_floating_point<unsigned short>
-  {
-    using type = eve::float16_t;
-  };
+    // Raw-size table (former make_floating_point<Size>).
+    template<typename... Ts> extern eve::float16_t  sized_floating_point<2, Ts...>;
+    template<typename... Ts> extern float           sized_floating_point<4, Ts...>;
+    template<typename... Ts> extern double          sized_floating_point<8, Ts...>;
 
-  template<typename T, width_type N>
-  struct as_floating_point<wide<T,N>>
-  {
-    using type = wide<typename as_floating_point<T>::type, N>;
-  };
+    // Type dispatcher over the same table: scalar, wide and logical shapes.
+    // 16-bit floats keep their 2-byte storage, hence the (sizeof(T) <= 2) ? 2 rule.
+    template<typename T>
+    extern undefined as_floating_point;
 
-  template<typename T>
-  struct as_floating_point<logical<T>>
-  {
-    using type = logical< typename as_floating_point<T>::type >;
-  };
+    template<arithmetic_scalar_value T>
+    extern decltype(sized_floating_point<(sizeof(T) <= 2) ? 2 : sizeof(T)>) as_floating_point<T>;
 
-  template<typename T>
-  using as_floating_point_t = typename as_floating_point<T>::type;
+    template<typename T, width_type N>
+    extern wide<decltype(as_floating_point<T>), N> as_floating_point<wide<T,N>>;
+
+    template<typename T>
+    extern logical<decltype(as_floating_point<T>)> as_floating_point<logical<T>>;
+  }
+
+  template<std::size_t Size>
+  using make_floating_point_t = decltype(_::sized_floating_point<Size>);
+
+  template<value T>
+  using as_floating_point_t = decltype(_::as_floating_point<T>);
 }
